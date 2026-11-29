@@ -61,16 +61,22 @@ createServer(async (req, res) => {
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString()); }
       catch { return reply(400, { error: "invalid_json" }); }
-      if (!validId(body?.request_id) || !["explain", "maintenance_window", "wind_question"].includes(body.action) ||
+      if (!validId(body?.request_id) || !["explain", "maintenance_window", "wind_question", "wind_question_ai"].includes(body.action) ||
           !body.args || Array.isArray(body.args) || typeof body.args !== "object")
         return reply(400, { error: "invalid_explanation_request" });
       let args = body.args;
-      if (body.action === "wind_question") {
+      const windQuestion = body.action === "wind_question" || body.action === "wind_question_ai";
+      if (body.action === "wind_question_ai" && args.simulated === true) {
+        if (typeof args.question !== "string" || !args.question.trim() || args.question.length > 2000)
+          return reply(400, { error:"invalid_question" });
+        args = { simulated:true, question:args.question.trim(), role:args.role, phase:args.phase,
+          turbine_id:args.turbine_id, sensors:args.sensors, risk:args.risk };
+      } else if (windQuestion) {
         try { args = await assistantJob(body.request_id, args); }
         catch (e) { return reply(e.status || 503, {error:e.status ? e.message : "data_unavailable"}); }
       }
       const job = await hub.submit(body.request_id, body.action, args);
-      return reply(job.status === "queued" ? 202 : 200, body.action === "wind_question" ? {request_id:body.request_id,status:job.status} : job);
+      return reply(job.status === "queued" ? 202 : 200, windQuestion ? {request_id:body.request_id,status:job.status} : job);
     } catch (error) {
       const status = [404, 409, 429].includes(error.status) ? error.status : 502;
       return reply(status, { error: "hub_request_failed" });

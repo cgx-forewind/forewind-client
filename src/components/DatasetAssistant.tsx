@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ForceAiEvaluation } from "./ForceAiEvaluation";
+import { useStore } from "@/store/useStore";
 import { Database, Send } from "lucide-react";
 import { useReplay } from "./SignalReplay";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,8 @@ type Check = () => Promise<{status:string;text?:string}>;
 const de = navigator.language.startsWith("de");
 const tr = (english:string, german:string) => de ? german : english;
 
-export default function DatasetAssistant() {
+export default function DatasetAssistant({ embedded = false }: { embedded?: boolean }) {
+  const forceAi = useStore(s => s.forceAi);
   const track = useReplay(s=>s.track);
   const [source, currentTurbine] = track.key.split(":");
   const [archives,setArchives] = useState<Archive[]>([]);
@@ -64,12 +67,12 @@ export default function DatasetAssistant() {
     if(!valid || !archive || !question.trim()) return;
     const args={question:question.trim(),dataset,version:archive.version,turbines:[...ids],from,to,issued_at:Date.now()};
     const id=crypto.randomUUID();
-    setTurns(prev=>[...prev,{id,question:args.question,scope:[archive.name,ids.join(", "),from+" – "+to,archive.clock].join(" · "),answer:"…",pending:true}]);
+    setTurns(prev=>[...prev,{id,question:args.question,scope:[archive.name,ids.join(", "),from+" – "+to,archive.clock, ...(forceAi ? [tr("AI agent requested","KI-Agent angefordert")] : [])].join(" · "),answer:"…",pending:true}]);
     setQuestion("");
     try {
       const path="/explain-alert.js";
       const client=await import(/* @vite-ignore */ path);
-      checks.current.set(id,client.createAlertExplanation(args,"wind_question"));
+      checks.current.set(id,client.createAlertExplanation(args,forceAi ? "wind_question_ai" : "wind_question"));
       await poll(id);
     } catch {
       setTurns(prev=>prev.map(t=>t.id===id?{...t,pending:false,answer:tr("Could not load client.","Client konnte nicht geladen werden.")}:t));
@@ -77,6 +80,7 @@ export default function DatasetAssistant() {
   }
   return <section className="space-y-3 p-3 text-sm">
     <h2 className="flex items-center gap-2 font-semibold"><Database size={16}/>{tr("Ask about recorded data","Messdaten befragen")}</h2>
+    {!embedded && <ForceAiEvaluation />}
     {loadError ? <p role="alert">{tr("Archive service unavailable.","Archivdienst nicht erreichbar.")}</p> : !archive ? <p>{tr("Loading datasets…","Lade Datensätze …")}</p> : <>
       <label className="block">{tr("Dataset","Datensatz")} <select className="rounded border p-1" value={dataset} onChange={e=>choose(archives.find(a=>a.id===e.target.value)!)}>
         {archives.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>

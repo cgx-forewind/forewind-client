@@ -35,6 +35,7 @@ interface State {
   jobs: Job[];
   toasts: Toast[];
   chats: Record<Role, ChatMessage[]>;
+  forceAi: boolean;
   chatBusy: boolean;
   assistantOpen: boolean;
   clearanceItems: boolean[];
@@ -115,7 +116,7 @@ export const useStore = create<State>((set, get) => {
     approval: "none" as const, candidates: [] as Candidate[], selectionNote: "", candidateIdx: 0,
     assignment: null as Assignment | null, call: null as CallState | null, notices: [] as Notice[], jobs: [] as Job[],
     toasts: [] as Toast[], assistantOpen: false, clearanceItems: [false, false, false, false],
-    chats: { senior: intro(), executive: intro(), technician: intro() } as Record<Role, ChatMessage[]>, chatBusy: false,
+    chats: { senior: intro(), executive: intro(), technician: intro() } as Record<Role, ChatMessage[]>, forceAi: false, chatBusy: false,
   };
   const derived = computeDerived(init);
 
@@ -540,7 +541,20 @@ export const useStore = create<State>((set, get) => {
         assignedTech: TECHNICIANS.find((t) => t.id === s.assignment?.techId), candidates: s.candidates, call: s.call, fin: s.fin, fleet: s.fleet,
       };
       try {
-        const r = await api.askAssistant(text, ctx);
+        let r: Awaited<ReturnType<typeof api.askAssistant>>;
+        if (s.forceAi) {
+          const path = "/explain-alert.js";
+          const client = await import(/* @vite-ignore */ path);
+          const focus = ctx.focus;
+          const result = await client.createAlertExplanation({
+            simulated: true, question: text, role, phase: ctx.phase, turbine_id: focus?.id ?? null,
+            sensors: focus?.sensors ?? null, risk: focus?.risk ?? null,
+          }, "wind_question_ai")();
+          if (result.status !== "done") throw new Error("AI agent job failed.");
+          r = { text: result.text };
+        } else {
+          r = await api.askAssistant(text, ctx);
+        }
         const am: ChatMessage = { id: uid("m"), role: "assistant", text: r.text, ts: Date.now(), refs: r.refs, report: r.report };
         set((x) => ({ chats: { ...x.chats, [role]: [...x.chats[role], am] }, chatBusy: false }));
       } catch (e) {

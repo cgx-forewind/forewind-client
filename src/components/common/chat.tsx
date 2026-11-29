@@ -1,3 +1,4 @@
+import { ForceAiEvaluation } from "../ForceAiEvaluation";
 import DatasetAssistant from "../DatasetAssistant";
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, FileText, History, Loader2, ExternalLink } from "lucide-react";
@@ -46,8 +47,9 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
         </div>
         <button onClick={() => setShowHistory((v) => !v)} aria-pressed={showHistory} aria-label="Conversation history" className={cn("rounded-md p-1.5 text-muted hover:bg-slate-100", showHistory && "bg-slate-100 text-navy")}><History className="h-4 w-4" /></button>
       </div>
+      <div className="px-4 pt-2"><ForceAiEvaluation /></div>
       <button type="button" className="self-start px-4 py-2 text-sm font-semibold text-primary underline" aria-pressed={dataMode} onClick={()=>setDataMode(!dataMode)}>{dataMode ? "Return to simulated conversation" : "Ask about recorded data"}</button>
-      {dataMode && <div className="min-h-0 overflow-auto"><DatasetAssistant /></div>}
+      {dataMode && <div className="min-h-0 overflow-auto"><DatasetAssistant embedded /></div>}
       {!dataMode && <>
       {showHistory && (
         <ul className="border-b border-line bg-slate-50 px-4 py-2 text-xs text-muted animate-fadeIn">
