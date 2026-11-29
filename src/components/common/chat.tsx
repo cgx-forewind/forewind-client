@@ -1,3 +1,4 @@
+import DatasetAssistant from "../DatasetAssistant";
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, FileText, History, Loader2, ExternalLink } from "lucide-react";
 import type { Role } from "@/types";
@@ -18,6 +19,7 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
   const msgs = useStore((s) => s.chats[role]);
   const busy = useStore((s) => s.chatBusy);
   const send = useStore((s) => s.sendChat);
+  const [dataMode,setDataMode] = useState(false);
   const [text, setText] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -44,6 +46,9 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
         </div>
         <button onClick={() => setShowHistory((v) => !v)} aria-pressed={showHistory} aria-label="Conversation history" className={cn("rounded-md p-1.5 text-muted hover:bg-slate-100", showHistory && "bg-slate-100 text-navy")}><History className="h-4 w-4" /></button>
       </div>
+      <button type="button" className="self-start px-4 py-2 text-sm font-semibold text-primary underline" aria-pressed={dataMode} onClick={()=>setDataMode(!dataMode)}>{dataMode ? "Return to simulated conversation" : "Ask about recorded data"}</button>
+      {dataMode && <div className="min-h-0 overflow-auto"><DatasetAssistant /></div>}
+      {!dataMode && <>
       {showHistory && (
         <ul className="border-b border-line bg-slate-50 px-4 py-2 text-xs text-muted animate-fadeIn">
           <li className="py-1 font-semibold uppercase tracking-wide text-[10px]">Previous conversations (sample)</li>
@@ -94,6 +99,7 @@ export function ChatPanel({ role, compact = false }: { role: Role; compact?: boo
           <Button type="submit" variant="ai" size="icon" aria-label="Send" disabled={busy || !text.trim()}><Send className="h-4 w-4" /></Button>
         </form>
       </div>
+      </>}
     </div>
   );
 }

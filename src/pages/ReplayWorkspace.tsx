@@ -1,3 +1,4 @@
+import DatasetAssistant from "@/components/DatasetAssistant";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HistoricalMetrics } from "@/components/HistoricalMetrics";
 import { useReplay } from "@/components/SignalReplay";
@@ -48,7 +49,7 @@ const titles: Record<string, string> = {
   dashboard: "Performance overview", predictive: "Predictive maintenance", turbines: "Turbine measurements",
   assets: "Asset measurements", financial: "Recorded energy", optimization: "Maintenance planning",
   reports: "Replay report", engine: "Detection engine", technicians: "Technician handoff", home: "Field overview",
-  task: "Task evidence", assistant: "Replay guide",
+  task: "Task evidence", assistant: "Dataset assistant",
 };
 
 function utc(stamp: string) {
@@ -93,6 +94,7 @@ export default function ReplayWorkspace({ route }: { route: Route }) {
   </section>;
   return <article className="page space-y-4">
     <h1 className="text-2xl font-semibold">{titles[page] ?? "Replay overview"}</h1>
+    {page === "assistant" && !fixture && <DatasetAssistant />}
     {fixture && <DeliveryGauge power={row.power} />}
     {page === "financial" && <section><h2 className="font-semibold">Energy across available intervals</h2>
       <p>{track.powerUnit === "kW" ? fmt(row.energy) + " kWh" : "Unavailable in kWh · CARE power uses source units"} · {row.samples} valid ten-minute averages.</p>

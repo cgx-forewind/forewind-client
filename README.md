@@ -73,3 +73,11 @@ hub using action `maintenance_window`. A sink advertising this action can call
 The rule compares eligible slots by lost revenue, then by safety margin.
 The explanation includes the chosen UTC interval and compares alternatives.
 If every slot fails a check, it reports that there is no eligible window.
+
+### General assistant for historical data
+
+Open **Assistant** in dataset replay. In the simulated chat or Ask AI drawer, choose **Ask about recorded data**. Select an archive, one or more turbines and inclusive calendar dates. The initial selection follows the current historical track where available. Each question retains its selection. CARE event 40 alert rows are available separately from CARE's historical training measurements. All sources are public, bundled samples. CARE uses its anonymized dataset clock; the other date filters use UTC.
+
+The server sends MiraConnect action `wind_question` with the question, dataset version, turbine IDs, dates and an absolute `data_url`. The default public origin is `https://forewind.codegeex.dev`; set `WINDAPP_PUBLIC_ORIGIN` on other deployments. The existing server-side MiraConnect settings are required. An eligible sink must advertise this action and be able to read the WindApp URL. The agent skill is a separate integration.
+
+`GET /api/assistant/datasets` lists available samples and turbine coverage. The job URL calls `GET /api/assistant/readings` with a signed, read-only ticket valid for ten minutes from question creation (queue time included). The worker may narrow the turbine list or change dates within the granted interval. Each response includes the archive version, time convention, per-turbine column names, source timestamps, row values, matching row count and `next_offset`. To continue, replace the URL's `offset` with that value; null ends pagination. Empty selections return zero matching rows. Keep signed URLs out of chat replies and redact their query strings in deployment access logs.

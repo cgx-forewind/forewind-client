@@ -2,6 +2,7 @@
 // Serves ./dist with SPA fallback. Predictions, optimisation, safety decisions and agent
 // orchestration are NOT implemented here — the frontend talks to the unified engine through
 // src/services/api.ts. Replace the mock handlers there with calls to /api/engine/* (proxy below).
+import { assistantJob, datasets, readings } from "./assistant-data.mjs";
 import { MiraConnect } from "./mira-connect.mjs";
 import { getWind } from "./wind.mjs";
 import { readSignals } from "./warehouse.mjs";
@@ -19,6 +20,18 @@ const types = {
 
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (["/api/assistant/datasets", "/api/assistant/readings"].includes(url.pathname)) {
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    if (req.method !== "GET") { res.writeHead(405, { Allow:"GET" }); return res.end(); }
+    try {
+      return res.end(JSON.stringify(url.pathname.endsWith("/datasets") ? await datasets() : await readings(url.searchParams)));
+    } catch (e) {
+      res.statusCode = e.status || 500;
+      return res.end(JSON.stringify({ error: e.status ? e.message : "data_unavailable" }));
+    }
+  }
   if (url.pathname === "/api/explain" || url.pathname.startsWith("/api/explain/")) {
     const reply = (status, data) => {
       res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -48,11 +61,16 @@ createServer(async (req, res) => {
       let body;
       try { body = JSON.parse(Buffer.concat(chunks).toString()); }
       catch { return reply(400, { error: "invalid_json" }); }
-      if (!validId(body?.request_id) || !["explain", "maintenance_window"].includes(body.action) ||
+      if (!validId(body?.request_id) || !["explain", "maintenance_window", "wind_question"].includes(body.action) ||
           !body.args || Array.isArray(body.args) || typeof body.args !== "object")
         return reply(400, { error: "invalid_explanation_request" });
-      const job = await hub.submit(body.request_id, body.action, body.args);
-      return reply(job.status === "queued" ? 202 : 200, job);
+      let args = body.args;
+      if (body.action === "wind_question") {
+        try { args = await assistantJob(body.request_id, args); }
+        catch (e) { return reply(e.status || 503, {error:e.status ? e.message : "data_unavailable"}); }
+      }
+      const job = await hub.submit(body.request_id, body.action, args);
+      return reply(job.status === "queued" ? 202 : 200, body.action === "wind_question" ? {request_id:body.request_id,status:job.status} : job);
     } catch (error) {
       const status = [404, 409, 429].includes(error.status) ? error.status : 502;
       return reply(status, { error: "hub_request_failed" });
