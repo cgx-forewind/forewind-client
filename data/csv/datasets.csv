@@ -1,0 +1,6 @@
+dataset_id,version,time_column,clock,turbines,rows,source_json
+care,38d9ff026e80e4172c7b,time_stamp,CARE anonymized dataset clock,1,1008,public/training/metrics/care.json
+kelmarsh,61d0bc706d5b4e532545,# Date and time,UTC,6,1152,public/training/metrics/kelmarsh.json
+penmanshiel,0a1e091df403f628c779,# Date and time,UTC,5,1113,public/training/metrics/penmanshiel.json
+la-haute-borne,3629e3bc949a882283cb,Date_time,UTC,4,1080,public/training/metrics/la-haute-borne.json
+care-event40,2ecea81f59c57bed1c33,time_stamp,CARE anonymized dataset clock,1,4939,public/care/event40.json

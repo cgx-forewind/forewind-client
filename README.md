@@ -83,3 +83,16 @@ The server sends MiraConnect action `wind_question` with the question, dataset v
 `GET /api/assistant/datasets` lists available samples and turbine coverage. The job URL calls `GET /api/assistant/readings` with a signed, read-only ticket valid for ten minutes from question creation (queue time included). The worker may narrow the turbine list or change dates within the granted interval. Each response includes the archive version, time convention, per-turbine column names, source timestamps, row values, matching row count and `next_offset`. To continue, replace the URL's `offset` with that value; null ends pagination. Empty selections return zero matching rows. Keep signed URLs out of chat replies and redact their query strings in deployment access logs.
 
 In the general assistant, **Force AI evaluation** is initially unchecked. Checking it sends new questions exclusively as `wind_question_ai`. Register this action only on agent-backed sinks. The rule worker claims `wind_question` and cannot receive a forced question through this route. With no matching agent the job waits under the hub's queue policy; the app never retries it as a rule-based question. Archive questions include the same scoped data URL. In simulated conversations the agent receives a labelled snapshot of the focused simulated turbine.
+
+### CSV downloads for SQL import
+
+[CSV directory](data/csv) contains all five bundled replay extracts. Start with
+[datasets.csv](data/csv/datasets.csv) for versions, row counts, source clocks
+and timestamp column names. Each dataset CSV has one row per turbine and source
+timestamp, the original measurement headers, and an added `turbine_id`.
+Read turbine IDs as strings. Treat empty measurement cells as null. CARE uses
+its anonymized dataset clock. The four compact training series are also
+available in [training](data/csv/training), with power on the source scale.
+These files cover the demo extracts. The complete upstream archives, credits
+and per-source licences are linked in [training sources](public/training/SOURCES.md).
+Regenerate with `python3 scripts/export_csv.py` from the repository root.
