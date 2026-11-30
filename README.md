@@ -96,3 +96,14 @@ available in [training](data/csv/training), with power on the source scale.
 These files cover the demo extracts. The complete upstream archives, credits
 and per-source licences are linked in [training sources](public/training/SOURCES.md).
 Regenerate with `python3 scripts/export_csv.py` from the repository root.
+
+For the two-table SKF import use [forewind_datasets.csv](data/csv/skf/forewind_datasets.csv)
+and [forewind_readings.csv](data/csv/skf/forewind_readings.csv). Join on `dataset_id`.
+Read turbine IDs and values as strings on ingestion to preserve mixed source types;
+an empty value denotes a missing reading. Each non-key source column becomes one
+metric row, including empty cells. The catalog counts both original timestamp
+records and resulting metric rows. Compact training series have separate IDs, so
+overlapping replay dates remain distinguishable. Use the catalog clock before
+interpreting timestamps. The simulator generates its fleet/history at runtime;
+the branch contains no separate frozen simulation readings file.
+Regenerate the per-source files first, then run `python3 scripts/export_skf.py`.

@@ -1,0 +1,10 @@
+dataset_id,series_kind,version,clock,source_json,turbines,source_rows,reading_rows
+care,replay,38d9ff026e80e4172c7b,CARE anonymized dataset clock,public/training/metrics/care.json,1,1008,85680
+care-training,training,32bf2745c9c91e5f9fba,CARE anonymized dataset clock,public/training/care.json,1,1008,2016
+kelmarsh,replay,61d0bc706d5b4e532545,UTC,public/training/metrics/kelmarsh.json,6,1152,343296
+kelmarsh-training,training,d844663b49a7bd067f20,UTC,public/training/kelmarsh.json,1,1008,2016
+penmanshiel,replay,0a1e091df403f628c779,UTC,public/training/metrics/penmanshiel.json,5,1113,332787
+penmanshiel-training,training,c9db184bece936aea3c4,UTC,public/training/penmanshiel.json,1,1008,2016
+la-haute-borne,replay,3629e3bc949a882283cb,UTC,public/training/metrics/la-haute-borne.json,4,1080,8640
+la-haute-borne-training,training,8e6b2ffcc9b1d3ed1a1e,UTC,public/training/la-haute-borne.json,1,1008,2016
+care-event40,replay,2ecea81f59c57bed1c33,CARE anonymized dataset clock,public/care/event40.json,1,4939,14817
