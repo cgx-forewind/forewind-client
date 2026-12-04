@@ -1,3 +1,4 @@
+import { ReplayFooter, ReplayReadings, useReplay } from "@/components/SignalReplay";
 import { Suspense, lazy, useEffect } from "react";
 import { useStore, roleHome } from "@/store/useStore";
 import { go, parse, useHash } from "@/lib/router";
@@ -25,12 +26,17 @@ const Fallback = () => (
   <div className="page"><div className="grid gap-4 md:grid-cols-2"><CardSkeleton /><CardSkeleton /></div></div>
 );
 
+const ReplayWorkspace = lazy(() => import("@/pages/ReplayWorkspace"));
+
 function Routes() {
   const hash = useHash();
   const r = parse(hash);
+  const simulation = useReplay(s => s.simulation);
+  if (!simulation && r.page !== "care-replay") return <ReplayWorkspace route={r} />;
   if (r.area === "senior") {
     switch (r.page) {
       case "turbines": return r.param ? <TurbineDetail id={r.param} /> : <Turbines />;
+      case "care-replay": return <iframe title="CARE event 40 report" src="./care/event40.html" className="block w-full border-0" style={{ height: "calc(100dvh - var(--replay-height, 0px) - 4rem)" }} />;
       case "predictive": return <Predictive />;
       case "optimization": return <Optimization />;
       case "technicians": return <Technicians />;
@@ -68,16 +74,19 @@ export default function App() {
     if (want !== role) setRole(want);
   }, [area]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const simulation = useReplay(s => s.simulation);
   const Shell = area === "tech" ? TechShell : AppShell;
   return (
     <>
       <Shell>
+        {!simulation && <ReplayReadings />}
         <Suspense fallback={<Fallback />}><Routes /></Suspense>
       </Shell>
-      <DemoPanel />
+      <ReplayFooter />
+      {simulation && <><DemoPanel />
       <AssistantDrawer />
-      <Toasts />
-      {area === "tech" && <IncomingCallOverlay />}
+      <Toasts /></>}
+      {simulation && area === "tech" && <IncomingCallOverlay />}
     </>
   );
 }
